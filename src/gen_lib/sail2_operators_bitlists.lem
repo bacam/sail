@@ -8,7 +8,7 @@ open import Sail2_prompt*)
 
 (* Specialisation of operators to bit lists *)
 
-val uint_maybe : list bitU -> maybe integer
+val uint_maybe : list bool -> maybe integer
 let uint_maybe v = unsigned v
 (*let uint_fail v = maybe_fail "uint" (unsigned v)
 let uint_nondet v =
@@ -16,7 +16,7 @@ let uint_nondet v =
   return (int_of_bools false bs))*)
 let uint v = maybe_failwith (uint_maybe v)
 
-val sint_maybe : list bitU -> maybe integer
+val sint_maybe : list bool -> maybe integer
 let sint_maybe v = signed v
 (*let sint_fail v = maybe_fail "sint" (signed v)
 let sint_nondet v =
@@ -24,48 +24,48 @@ let sint_nondet v =
   return (int_of_bools true bs))*)
 let sint v = maybe_failwith (sint_maybe v)
 
-val extz_vec : integer -> list bitU -> list bitU
+val extz_vec : integer -> list bool -> list bool
 let extz_vec = extz_bv
 
-val exts_vec : integer -> list bitU -> list bitU
+val exts_vec : integer -> list bool -> list bool
 let exts_vec = exts_bv
 
-val zero_extend : list bitU -> integer -> list bitU
+val zero_extend : list bool -> integer -> list bool
 let zero_extend bits len = extz_bits len bits
 
-val sign_extend : list bitU -> integer -> list bitU
+val sign_extend : list bool -> integer -> list bool
 let sign_extend bits len = exts_bits len bits
 
-val zeros : integer -> list bitU
-let zeros len = repeat [B0] len
+val zeros : integer -> list bool
+let zeros len = repeat [false] len
 
-val ones : integer -> list bitU
-let ones len = repeat [B1] len
+val ones : integer -> list bool
+let ones len = repeat [true] len
 
-val vector_truncate : list bitU -> integer -> list bitU
+val vector_truncate : list bool -> integer -> list bool
 let vector_truncate bs len = extz_bv len bs
 
-val vector_truncateLSB : list bitU -> integer -> list bitU
+val vector_truncateLSB : list bool -> integer -> list bool
 let vector_truncateLSB bs len = take_list len bs
 
-val vec_of_bits_maybe    : list bitU -> maybe (list bitU)
-(*val vec_of_bits_fail     : forall 'rv 'e. list bitU -> monad 'rv (list bitU) 'e
-val vec_of_bits_nondet   : forall 'rv 'e. list bitU -> monad 'rv (list bitU) 'e*)
-val vec_of_bits_failwith : list bitU -> list bitU
-val vec_of_bits          : list bitU -> list bitU
+val vec_of_bits_maybe    : list bool -> maybe (list bool)
+(*val vec_of_bits_fail     : forall 'rv 'e. list bool -> monad 'rv (list bool) 'e
+val vec_of_bits_nondet   : forall 'rv 'e. list bool -> monad 'rv (list bool) 'e*)
+val vec_of_bits_failwith : list bool -> list bool
+val vec_of_bits          : list bool -> list bool
 let inline vec_of_bits bits = bits
 let inline vec_of_bits_maybe bits = Just bits
 (*let inline vec_of_bits_fail bits = return bits
 let inline vec_of_bits_nondet bits = return bits*)
 let inline vec_of_bits_failwith bits = bits
 
-val access_vec_inc : list bitU -> integer -> list bitU
+val access_vec_inc : list bool -> integer -> list bool
 let access_vec_inc xs n = [access_bv_inc xs n]
 
-val access_vec_dec : list bitU -> integer -> list bitU
+val access_vec_dec : list bool -> integer -> list bool
 let access_vec_dec xs n = [access_bv_dec xs n]
 
-val update_vec_inc : list bitU -> integer -> list bitU -> list bitU
+val update_vec_inc : list bool -> integer -> list bool -> list bool
 let update_vec_inc v i b =
   match b with
   | [b] -> update_bv_inc v i b
@@ -74,7 +74,7 @@ let update_vec_inc v i b =
 
 let update_vec_inc_maybe v i b = Just (update_vec_inc v i b)
 
-val update_vec_dec : list bitU -> integer -> list bitU -> list bitU
+val update_vec_dec : list bool -> integer -> list bool -> list bool
 let update_vec_dec v i b =
   match b with
   | [b] -> update_bv_dec v i b
@@ -83,80 +83,80 @@ let update_vec_dec v i b =
 
 let update_vec_dec_maybe v i b = Just (update_vec_dec v i b)
 
-val subrange_vec_inc : list bitU -> integer -> integer -> list bitU
+val subrange_vec_inc : list bool -> integer -> integer -> list bool
 let subrange_vec_inc = subrange_bv_inc
 
-val subrange_vec_dec : list bitU -> integer -> integer -> list bitU
+val subrange_vec_dec : list bool -> integer -> integer -> list bool
 let subrange_vec_dec = subrange_bv_dec
 
-val update_subrange_vec_inc : list bitU -> integer -> integer -> list bitU -> list bitU
+val update_subrange_vec_inc : list bool -> integer -> integer -> list bool -> list bool
 let update_subrange_vec_inc = update_subrange_bv_inc
 
-val update_subrange_vec_dec : list bitU -> integer -> integer -> list bitU -> list bitU
+val update_subrange_vec_dec : list bool -> integer -> integer -> list bool -> list bool
 let update_subrange_vec_dec = update_subrange_bv_dec
 
-val concat_vec : list bitU -> list bitU -> list bitU
+val concat_vec : list bool -> list bool -> list bool
 let concat_vec = concat_bv
 
-val cons_vec : bitU -> list bitU -> list bitU
+val cons_vec : bool -> list bool -> list bool
 let cons_vec = cons_bv
 let cons_vec_maybe b v = Just (cons_vec b v)
 (*let cons_vec_fail b v = return (cons_vec b v)
 let cons_vec_nondet b v = return (cons_vec b v)*)
 
-val cast_unit_vec : bitU -> list bitU
+val cast_unit_vec : bool -> list bool
 let cast_unit_vec = cast_unit_bv
 let cast_unit_vec_maybe b = Just (cast_unit_vec b)
 (*let cast_unit_vec_fail b = return (cast_unit_vec b)
 let cast_unit_vec_nondet b = return (cast_unit_vec b)*)
 
-val vec_of_bit : integer -> bitU -> list bitU
+val vec_of_bit : integer -> bool -> list bool
 let vec_of_bit = bv_of_bit
 let vec_of_bit_maybe len b = Just (vec_of_bit len b)
 (*let vec_of_bit_fail len b = return (vec_of_bit len b)
 let vec_of_bit_nondet len b = return (vec_of_bit len b)*)
 
-val msb : list bitU -> bitU
+val msb : list bool -> bool
 let msb = most_significant
 
-val int_of_vec_maybe : bool -> list bitU -> maybe integer
+val int_of_vec_maybe : bool -> list bool -> maybe integer
 let int_of_vec_maybe = int_of_bv
 (*let int_of_vec_fail sign v = maybe_fail "int_of_vec" (int_of_vec_maybe sign v)
 let int_of_vec_nondet sign v = bools_of_bits_nondet v >>= (fun v -> return (int_of_bools sign v))*)
 let int_of_vec sign v = maybe_failwith (int_of_vec_maybe sign v)
 
-val string_of_bits : list bitU -> string
+val string_of_bits : list bool -> string
 let string_of_bits = string_of_bv
 
-val string_of_bits_subrange : list bitU -> integer -> integer -> string
+val string_of_bits_subrange : list bool -> integer -> integer -> string
 let string_of_bits_subrange = string_of_bv_subrange
 
-val decimal_string_of_bits : list bitU -> string
+val decimal_string_of_bits : list bool -> string
 let decimal_string_of_bits = decimal_string_of_bv
 
-val and_vec : list bitU -> list bitU -> list bitU
-val or_vec  : list bitU -> list bitU -> list bitU
-val xor_vec : list bitU -> list bitU -> list bitU
-val not_vec : list bitU -> list bitU
-let and_vec = binop_list and_bit
-let or_vec  = binop_list or_bit
-let xor_vec = binop_list xor_bit
-let not_vec = List.map not_bit
+val and_vec : list bool -> list bool -> list bool
+val or_vec  : list bool -> list bool -> list bool
+val xor_vec : list bool -> list bool -> list bool
+val not_vec : list bool -> list bool
+let and_vec = binop_list (&&)
+let or_vec  = binop_list (||)
+let xor_vec = binop_list xor
+let not_vec = List.map not
 
 val arith_op_double_bl : forall 'a 'b. Bitvector 'a =>
-  (integer -> integer -> integer) -> bool -> 'a -> 'a -> list bitU
+  (integer -> integer -> integer) -> bool -> 'a -> 'a -> list bool
 let arith_op_double_bl op sign l r =
   let len = 2 * length l in
   let l' = if sign then exts_bv len l else extz_bv len l in
   let r' = if sign then exts_bv len r else extz_bv len r in
   arith_op_bv op sign l' r'
 
-val add_vec   : list bitU -> list bitU -> list bitU
-val adds_vec  : list bitU -> list bitU -> list bitU
-val sub_vec   : list bitU -> list bitU -> list bitU
-val subs_vec  : list bitU -> list bitU -> list bitU
-val mult_vec  : list bitU -> list bitU -> list bitU
-val mults_vec : list bitU -> list bitU -> list bitU
+val add_vec   : list bool -> list bool -> list bool
+val adds_vec  : list bool -> list bool -> list bool
+val sub_vec   : list bool -> list bool -> list bool
+val subs_vec  : list bool -> list bool -> list bool
+val mult_vec  : list bool -> list bool -> list bool
+val mults_vec : list bool -> list bool -> list bool
 let add_vec   = arith_op_bv integerAdd false
 let adds_vec  = arith_op_bv integerAdd true
 let sub_vec   = arith_op_bv integerMinus false
@@ -164,55 +164,55 @@ let subs_vec  = arith_op_bv integerMinus true
 let mult_vec  = arith_op_double_bl integerMult false
 let mults_vec = arith_op_double_bl integerMult true
 
-val add_vec_int       : list bitU -> integer -> list bitU
-val sub_vec_int       : list bitU -> integer -> list bitU
-val mult_vec_int      : list bitU -> integer -> list bitU
+val add_vec_int       : list bool -> integer -> list bool
+val sub_vec_int       : list bool -> integer -> list bool
+val mult_vec_int      : list bool -> integer -> list bool
 let add_vec_int   l r = arith_op_bv_int integerAdd false l r
 let sub_vec_int   l r = arith_op_bv_int integerMinus false l r
 let mult_vec_int  l r = arith_op_double_bl integerMult false l (of_int (length l) r)
 
-val add_int_vec       : integer -> list bitU -> list bitU
-val sub_int_vec       : integer -> list bitU -> list bitU
-val mult_int_vec      : integer -> list bitU -> list bitU
+val add_int_vec       : integer -> list bool -> list bool
+val sub_int_vec       : integer -> list bool -> list bool
+val mult_int_vec      : integer -> list bool -> list bool
 let add_int_vec   l r = arith_op_int_bv integerAdd false l r
 let sub_int_vec   l r = arith_op_int_bv integerMinus false l r
 let mult_int_vec  l r = arith_op_double_bl integerMult false (of_int (length r) l) r
 
-val add_vec_bit      : list bitU -> bitU -> list bitU
-val adds_vec_bit     : list bitU -> bitU -> list bitU
-val sub_vec_bit      : list bitU -> bitU -> list bitU
-val subs_vec_bit     : list bitU -> bitU -> list bitU
+val add_vec_bit      : list bool -> bool -> list bool
+val adds_vec_bit     : list bool -> bool -> list bool
+val sub_vec_bit      : list bool -> bool -> list bool
+val subs_vec_bit     : list bool -> bool -> list bool
 
 let add_vec_bool       l r = arith_op_bv_bool integerAdd false l r
 let add_vec_bit_maybe  l r = arith_op_bv_bit integerAdd false l r
 (*let add_vec_bit_fail   l r = maybe_fail "add_vec_bit" (add_vec_bit_maybe l r)
 let add_vec_bit_nondet l r = bool_of_bitU_nondet r >>= (fun r -> return (add_vec_bool l r))*)
-let add_vec_bit        l r = fromMaybe (repeat [BU] (length l)) (add_vec_bit_maybe l r)
+let add_vec_bit        l r = add_vec_bool l r
 
 let adds_vec_bool       l r = arith_op_bv_bool integerAdd true l r
 let adds_vec_bit_maybe  l r = arith_op_bv_bit integerAdd true l r
 (*let adds_vec_bit_fail   l r = maybe_fail "adds_vec_bit" (adds_vec_bit_maybe l r)
 let adds_vec_bit_nondet l r = bool_of_bitU_nondet r >>= (fun r -> return (adds_vec_bool l r))*)
-let adds_vec_bit        l r = fromMaybe (repeat [BU] (length l)) (adds_vec_bit_maybe l r)
+let adds_vec_bit        l r = adds_vec_bit_maybe l r
 
 let sub_vec_bool        l r = arith_op_bv_bool integerMinus false l r
 let sub_vec_bit_maybe   l r = arith_op_bv_bit integerMinus false l r
 (*let sub_vec_bit_fail    l r = maybe_fail "sub_vec_bit" (sub_vec_bit_maybe l r)
 let sub_vec_bit_nondet  l r = bool_of_bitU_nondet r >>= (fun r -> return (sub_vec_bool l r))*)
-let sub_vec_bit         l r = fromMaybe (repeat [BU] (length l)) (sub_vec_bit_maybe l r)
+let sub_vec_bit         l r = sub_vec_bit_maybe l r
 
 let subs_vec_bool       l r = arith_op_bv_bool integerMinus true l r
 let subs_vec_bit_maybe  l r = arith_op_bv_bit integerMinus true l r
 (*let subs_vec_bit_fail   l r = maybe_fail "sub_vec_bit" (subs_vec_bit_maybe l r)
 let subs_vec_bit_nondet l r = bool_of_bitU_nondet r >>= (fun r -> return (subs_vec_bool l r))*)
-let subs_vec_bit        l r = fromMaybe (repeat [BU] (length l)) (subs_vec_bit_maybe l r)
+let subs_vec_bit        l r = subs_vec_bit_maybe l r
 
-(*val add_overflow_vec         : list bitU -> list bitU -> (list bitU * bitU * bitU)
-val add_overflow_vec_signed  : list bitU -> list bitU -> (list bitU * bitU * bitU)
-val sub_overflow_vec         : list bitU -> list bitU -> (list bitU * bitU * bitU)
-val sub_overflow_vec_signed  : list bitU -> list bitU -> (list bitU * bitU * bitU)
-val mult_overflow_vec        : list bitU -> list bitU -> (list bitU * bitU * bitU)
-val mult_overflow_vec_signed : list bitU -> list bitU -> (list bitU * bitU * bitU)
+(*val add_overflow_vec         : list bool -> list bool -> (list bool * bool * bool)
+val add_overflow_vec_signed  : list bool -> list bool -> (list bool * bool * bool)
+val sub_overflow_vec         : list bool -> list bool -> (list bool * bool * bool)
+val sub_overflow_vec_signed  : list bool -> list bool -> (list bool * bool * bool)
+val mult_overflow_vec        : list bool -> list bool -> (list bool * bool * bool)
+val mult_overflow_vec_signed : list bool -> list bool -> (list bool * bool * bool)
 let add_overflow_vec         = add_overflow_bv
 let add_overflow_vec_signed  = add_overflow_bv_signed
 let sub_overflow_vec         = sub_overflow_bv
@@ -220,101 +220,101 @@ let sub_overflow_vec_signed  = sub_overflow_bv_signed
 let mult_overflow_vec        = mult_overflow_bv
 let mult_overflow_vec_signed = mult_overflow_bv_signed
 
-val add_overflow_vec_bit         : list bitU -> bitU -> (list bitU * bitU * bitU)
-val add_overflow_vec_bit_signed  : list bitU -> bitU -> (list bitU * bitU * bitU)
-val sub_overflow_vec_bit         : list bitU -> bitU -> (list bitU * bitU * bitU)
-val sub_overflow_vec_bit_signed  : list bitU -> bitU -> (list bitU * bitU * bitU)
+val add_overflow_vec_bit         : list bool -> bool -> (list bool * bool * bool)
+val add_overflow_vec_bit_signed  : list bool -> bool -> (list bool * bool * bool)
+val sub_overflow_vec_bit         : list bool -> bool -> (list bool * bool * bool)
+val sub_overflow_vec_bit_signed  : list bool -> bool -> (list bool * bool * bool)
 let add_overflow_vec_bit         = add_overflow_bv_bit
 let add_overflow_vec_bit_signed  = add_overflow_bv_bit_signed
 let sub_overflow_vec_bit         = sub_overflow_bv_bit
 let sub_overflow_vec_bit_signed  = sub_overflow_bv_bit_signed*)
 
-val shiftl       : list bitU -> integer -> list bitU
-val shiftr       : list bitU -> integer -> list bitU
-val arith_shiftr : list bitU -> integer -> list bitU
-val rotl         : list bitU -> integer -> list bitU
-val rotr         : list bitU -> integer -> list bitU
+val shiftl       : list bool -> integer -> list bool
+val shiftr       : list bool -> integer -> list bool
+val arith_shiftr : list bool -> integer -> list bool
+val rotl         : list bool -> integer -> list bool
+val rotr         : list bool -> integer -> list bool
 let shiftl       = shiftl_bv
 let shiftr       = shiftr_bv
 let arith_shiftr = arith_shiftr_bv
 let rotl         = rotl_bv
 let rotr         = rotr_bv
 
-val mod_vec        : list bitU -> list bitU -> list bitU
-val mod_vec_maybe  : list bitU -> list bitU -> maybe (list bitU)
-(*val mod_vec_fail   : forall 'rv 'e. list bitU -> list bitU -> monad 'rv (list bitU) 'e
-val mod_vec_nondet : forall 'rv 'e. Register_Value 'rv => list bitU -> list bitU -> monad 'rv (list bitU) 'e*)
-let mod_vec        l r = fromMaybe (repeat [BU] (length l)) (mod_bv l r)
+val mod_vec        : list bool -> list bool -> list bool
+val mod_vec_maybe  : list bool -> list bool -> maybe (list bool)
+(*val mod_vec_fail   : forall 'rv 'e. list bool -> list bool -> monad 'rv (list bool) 'e
+val mod_vec_nondet : forall 'rv 'e. Register_Value 'rv => list bool -> list bool -> monad 'rv (list bool) 'e*)
+let mod_vec        l r = fromMaybe (repeat [false] (length l)) (mod_bv l r)
 let mod_vec_maybe  l r = mod_bv l r
 (*let mod_vec_fail   l r = maybe_fail "mod_vec" (mod_bv l r)
 let mod_vec_nondet l r = of_bits_nondet (mod_vec l r)*)
 
-val quot_vec        : list bitU -> list bitU -> list bitU
-val quot_vec_maybe  : list bitU -> list bitU -> maybe (list bitU)
-(*val quot_vec_fail   : forall 'rv 'e. list bitU -> list bitU -> monad 'rv (list bitU) 'e
-val quot_vec_nondet : forall 'rv 'e. Register_Value 'rv => list bitU -> list bitU -> monad 'rv (list bitU) 'e*)
-let quot_vec        l r = fromMaybe (repeat [BU] (length l)) (quot_bv l r)
+val quot_vec        : list bool -> list bool -> list bool
+val quot_vec_maybe  : list bool -> list bool -> maybe (list bool)
+(*val quot_vec_fail   : forall 'rv 'e. list bool -> list bool -> monad 'rv (list bool) 'e
+val quot_vec_nondet : forall 'rv 'e. Register_Value 'rv => list bool -> list bool -> monad 'rv (list bool) 'e*)
+let quot_vec        l r = fromMaybe (repeat [false] (length l)) (quot_bv l r)
 let quot_vec_maybe  l r = quot_bv l r
 (*let quot_vec_fail   l r = maybe_fail "quot_vec" (quot_bv l r)
 let quot_vec_nondet l r = of_bits_nondet (quot_vec l r)*)
 
-val quots_vec        : list bitU -> list bitU -> list bitU
-val quots_vec_maybe  : list bitU -> list bitU -> maybe (list bitU)
-(*val quots_vec_fail   : forall 'rv 'e. list bitU -> list bitU -> monad 'rv (list bitU) 'e
-val quots_vec_nondet : forall 'rv 'e. Register_Value 'rv => list bitU -> list bitU -> monad 'rv (list bitU) 'e*)
-let quots_vec        l r = fromMaybe (repeat [BU] (length l)) (quots_bv l r)
+val quots_vec        : list bool -> list bool -> list bool
+val quots_vec_maybe  : list bool -> list bool -> maybe (list bool)
+(*val quots_vec_fail   : forall 'rv 'e. list bool -> list bool -> monad 'rv (list bool) 'e
+val quots_vec_nondet : forall 'rv 'e. Register_Value 'rv => list bool -> list bool -> monad 'rv (list bool) 'e*)
+let quots_vec        l r = fromMaybe (repeat [false] (length l)) (quots_bv l r)
 let quots_vec_maybe  l r = quots_bv l r
 (*let quots_vec_fail   l r = maybe_fail "quots_vec" (quots_bv l r)
 let quots_vec_nondet l r = of_bits_nondet (quots_vec l r)*)
 
-val mod_vec_int        : list bitU -> integer -> list bitU
-val mod_vec_int_maybe  : list bitU -> integer -> maybe (list bitU)
-(*val mod_vec_int_fail   : forall 'rv 'e. list bitU -> integer -> monad 'rv (list bitU) 'e
-val mod_vec_int_nondet : forall 'rv 'e. Register_Value 'rv => list bitU -> integer -> monad 'rv (list bitU) 'e*)
-let mod_vec_int        l r = fromMaybe (repeat [BU] (length l)) (mod_bv_int l r)
+val mod_vec_int        : list bool -> integer -> list bool
+val mod_vec_int_maybe  : list bool -> integer -> maybe (list bool)
+(*val mod_vec_int_fail   : forall 'rv 'e. list bool -> integer -> monad 'rv (list bool) 'e
+val mod_vec_int_nondet : forall 'rv 'e. Register_Value 'rv => list bool -> integer -> monad 'rv (list bool) 'e*)
+let mod_vec_int        l r = fromMaybe (repeat [false] (length l)) (mod_bv_int l r)
 let mod_vec_int_maybe  l r = mod_bv_int l r
 (*let mod_vec_int_fail   l r = maybe_fail "mod_vec_int" (mod_bv_int l r)
 let mod_vec_int_nondet l r = of_bits_nondet (mod_vec_int l r)*)
 
-val quot_vec_int        : list bitU -> integer -> list bitU
-val quot_vec_int_maybe  : list bitU -> integer -> maybe (list bitU)
-(*val quot_vec_int_fail   : forall 'rv 'e. list bitU -> integer -> monad 'rv (list bitU) 'e
-val quot_vec_int_nondet : forall 'rv 'e. Register_Value 'rv => list bitU -> integer -> monad 'rv (list bitU) 'e*)
-let quot_vec_int        l r = fromMaybe (repeat [BU] (length l)) (quot_bv_int l r)
+val quot_vec_int        : list bool -> integer -> list bool
+val quot_vec_int_maybe  : list bool -> integer -> maybe (list bool)
+(*val quot_vec_int_fail   : forall 'rv 'e. list bool -> integer -> monad 'rv (list bool) 'e
+val quot_vec_int_nondet : forall 'rv 'e. Register_Value 'rv => list bool -> integer -> monad 'rv (list bool) 'e*)
+let quot_vec_int        l r = fromMaybe (repeat [false] (length l)) (quot_bv_int l r)
 let quot_vec_int_maybe  l r = quot_bv_int l r
 (*let quot_vec_int_fail   l r = maybe_fail "quot_vec_int" (quot_bv_int l r)
 let quot_vec_int_nondet l r = of_bits_nondet (quot_vec_int l r)*)
 
-val replicate_bits : list bitU -> integer -> list bitU
+val replicate_bits : list bool -> integer -> list bool
 let replicate_bits = replicate_bits_bv
 
-val duplicate : bitU -> integer -> list bitU
+val duplicate : bool -> integer -> list bool
 let duplicate = duplicate_bit_bv
 let duplicate_maybe b n = Just (duplicate b n)
 (*let duplicate_fail b n = return (duplicate b n)
 let duplicate_nondet b n =
-  bool_of_bitU_nondet b >>= (fun b ->
-  return (duplicate (bitU_of_bool b) n))*)
+  bool_of_bool_nondet b >>= (fun b ->
+  return (duplicate (bool_of_bool b) n))*)
 
-val reverse_endianness : list bitU -> list bitU
+val reverse_endianness : list bool -> list bool
 let reverse_endianness v = reverse_endianness_list v
 
-val get_slice_int : integer -> integer -> integer -> list bitU
+val get_slice_int : integer -> integer -> integer -> list bool
 let get_slice_int = get_slice_int_bv
 
-val set_slice_int : integer -> integer -> integer -> list bitU -> integer
+val set_slice_int : integer -> integer -> integer -> list bool -> integer
 let set_slice_int = set_slice_int_bv
 
-val slice : list bitU -> integer -> integer -> list bitU
+val slice : list bool -> integer -> integer -> list bool
 let slice v lo len =
   subrange_vec_dec v (lo + len - 1) lo
 
-val set_slice : integer -> integer -> list bitU -> integer -> list bitU -> list bitU
+val set_slice : integer -> integer -> list bool -> integer -> list bool -> list bool
 let set_slice (_out_len:ii) (slice_len:ii) out (n:ii) v =
   update_subrange_vec_dec out (n + slice_len - 1) n v
 
-val eq_vec    : list bitU -> list bitU -> bool
-val neq_vec   : list bitU -> list bitU -> bool
+val eq_vec    : list bool -> list bool -> bool
+val neq_vec   : list bool -> list bool -> bool
 let eq_vec    = eq_bv
 let neq_vec   = neq_bv
 

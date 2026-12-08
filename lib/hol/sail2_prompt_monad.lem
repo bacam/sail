@@ -54,8 +54,8 @@ let choose_convert_default of_rv x descr = Sail2_state_monad.chooseS universal >
 val choose_bool : forall 'regs 'e. string -> monad 'regs bool 'e
 let choose_bool _ = Sail2_state_monad.choose_boolS ()
 
-val choose_bit : forall 'regs 'e. string -> monad 'regs bitU 'e
-let choose_bit descr = choose_bool descr >>= (fun b -> return (bitU_of_bool b))
+val choose_bit : forall 'regs 'e. string -> monad 'regs bool 'e
+let choose_bit descr = choose_bool descr
 
 val choose_int : forall 'regs 'e. string -> monad 'regs integer 'e
 let choose_int _ = Sail2_state_monad.chooseS universal

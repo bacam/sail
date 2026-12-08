@@ -76,12 +76,12 @@ let concat_vec = Machine_word.word_concat
 
 val cons_vec_bool : forall 'a 'b 'c. Size 'a, Size 'b => bool -> mword 'a -> mword 'b
 let cons_vec_bool b w = wordFromBitlist (b :: bitlistFromWord w)
-let cons_vec_maybe b w = Maybe.map (fun b -> cons_vec_bool b w) (bool_of_bitU b)
+let cons_vec_maybe b w = Maybe.map (fun b -> cons_vec_bool b w) b
 let cons_vec b w = maybe_failwith (cons_vec_maybe b w)
 
 val vec_of_bool : forall 'a. Size 'a => integer -> bool -> mword 'a
 let vec_of_bool _ b = wordFromBitlist [b]
-let vec_of_bit_maybe len b = Maybe.map (vec_of_bool len) (bool_of_bitU b)
+let vec_of_bit_maybe len b = Maybe.map (vec_of_bool len) b
 let vec_of_bit len b = maybe_failwith (vec_of_bit_maybe len b)
 
 val cast_bool_vec : bool -> mword ty1
@@ -89,7 +89,7 @@ let cast_bool_vec b = vec_of_bool 1 b
 let cast_unit_vec_maybe b = vec_of_bit_maybe 1 b
 let cast_unit_vec b = maybe_failwith (cast_unit_vec_maybe b)
 
-val msb : forall 'a. Size 'a => mword 'a -> bitU
+val msb : forall 'a. Size 'a => mword 'a -> bool
 let msb = most_significant
 
 val int_of_vec : forall 'a. Size 'a => bool -> mword 'a -> integer
@@ -150,20 +150,16 @@ val sub_vec_bool  : forall 'a. Size 'a => mword 'a -> bool -> mword 'a
 val subs_vec_bool : forall 'a. Size 'a => mword 'a -> bool -> mword 'a
 
 let add_vec_bool        l r = arith_op_bv_bool integerAdd false l r
-let add_vec_bit_maybe   l r = Maybe.map (add_vec_bool l) (bool_of_bitU r)
-let add_vec_bit         l r = maybe_failwith (add_vec_bit_maybe  l r)
+let add_vec_bit         l r = add_vec_bool l r
 
 let adds_vec_bool       l r = arith_op_bv_bool integerAdd true  l r
-let adds_vec_bit_maybe  l r = Maybe.map (adds_vec_bool l) (bool_of_bitU r)
-let adds_vec_bit        l r = maybe_failwith (adds_vec_bit_maybe l r)
+let adds_vec_bit        l r = adds_vec_bool l r
 
 let sub_vec_bool        l r = arith_op_bv_bool integerMinus false l r
-let sub_vec_bit_maybe   l r = Maybe.map (sub_vec_bool l) (bool_of_bitU r)
-let sub_vec_bit         l r = maybe_failwith (sub_vec_bit_maybe  l r)
+let sub_vec_bit         l r = sub_vec_bool l r
 
 let subs_vec_bool       l r = arith_op_bv_bool integerMinus true  l r
-let subs_vec_bit_maybe  l r = Maybe.map (subs_vec_bool l) (bool_of_bitU r)
-let subs_vec_bit        l r = maybe_failwith (subs_vec_bit_maybe  l r)
+let subs_vec_bit        l r = subs_vec_bool l r
 
 val shiftl       : forall 'a. Size 'a => mword 'a -> integer -> mword 'a
 val shiftr       : forall 'a. Size 'a => mword 'a -> integer -> mword 'a
@@ -206,8 +202,7 @@ let replicate_bits v count = wordFromBitlist (repeat (bitlistFromWord v) count)
 
 val duplicate_bool : forall 'a. Size 'a => bool -> integer -> mword 'a
 let duplicate_bool   b n = wordFromBitlist (repeat [b] n)
-let duplicate_maybe  b n = Maybe.map (fun b -> duplicate_bool b n) (bool_of_bitU b)
-let duplicate        b n = maybe_failwith (duplicate_maybe b n)
+let duplicate        b n = duplicate_bool b n
 
 val reverse_endianness : forall 'a. Size 'a => mword 'a -> mword 'a
 let reverse_endianness v = wordFromBitlist (reverse_endianness_list (bitlistFromWord v))

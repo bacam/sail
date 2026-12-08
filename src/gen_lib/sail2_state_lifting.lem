@@ -34,7 +34,7 @@ let emitEventS ra e s = match e with
      Maybe.bind (get_mem_bytes addr sz s) (fun (v', tag') ->
      if v' = v && tag' = tag then Just s else Nothing)
   | E_write_mem _ addr sz v success ->
-     if success then Just (put_mem_bytes addr sz v B0 s) else Nothing
+     if success then Just (put_mem_bytes addr sz v false s) else Nothing
   | E_write_memt _ addr sz v tag success ->
      if success then Just (put_mem_bytes addr sz v tag s) else Nothing
   | E_read_reg r v ->

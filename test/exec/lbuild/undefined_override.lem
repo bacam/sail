@@ -23,8 +23,8 @@ val undefined_bitvector : forall 'rv 'a 'e. Bitvector 'a, Register_Value 'rv => 
 let undefined_bitvector n = return (of_int n 0)
 
 let undefined_bits = undefined_bitvector
-val undefined_bit : forall 'rv 'e. Register_Value 'rv => unit -> monad 'rv bitU 'e
-let undefined_bit () = return BU
+val undefined_bit : forall 'rv 'e. Register_Value 'rv => unit -> monad 'rv bool 'e
+let undefined_bit () = return false
 val undefined_bool : forall 'rv 'e. Register_Value 'rv => unit -> monad 'rv bool 'e
 let undefined_bool () = return false
 val undefined_string : forall 'rv 'e. Register_Value 'rv => unit -> monad 'rv string 'e

@@ -1,11 +1,9 @@
 open Sail2_values
 open Sail2_state_monad
 
-let from_bit = function B0 -> false | B1 -> true | BU -> false
+let from_bits bs = Lem.wordFromBitlist bs
 
-let from_bits bs = Lem.wordFromBitlist (List.map from_bit bs)
-
-let to_bits bv = List.map bitU_of_bool (Lem.bitlistFromWord bv)
+let to_bits bv = Lem.bitlistFromWord bv
 
 let from_addr bs = FROMADDR
 
@@ -24,12 +22,12 @@ let rec liftState ra m =
       bindS
         (read_memt_bytesS req.mem_request_access_kind (from_addr req.mem_request_address) (Z.to_int req.mem_request_size)
         )
-        (fun (v, t) -> liftState ra (k (Ok (List.rev_map from_bits v, [from_bit t]))))
+        (fun (v, t) -> liftState ra (k (Ok (List.rev_map from_bits v, [t]))))
   | Mem_write (req, v, tags, k) ->
       bindS
         (write_memt_bytesS req.mem_request_access_kind (from_addr req.mem_request_address)
            (Z.to_int req.mem_request_size) (List.rev_map to_bits v)
-           (match tags with h :: _ -> bitU_of_bool h | [] -> B0)
+           (match tags with h :: _ -> h | [] -> false)
         )
         (fun v -> liftState ra (k (Ok ())))
   | Mem_write_address_announce (_req, k) -> liftState ra k

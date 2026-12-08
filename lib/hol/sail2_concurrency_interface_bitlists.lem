@@ -8,7 +8,7 @@ class ( ListSailPAToNat 'a )
   val pa_to_nat_list : list 'a -> nat
 end
 
-instance (ListSailPAToNat Sail2_values.bitU)
+instance (ListSailPAToNat bool)
   let pa_to_nat_list bv = match unsigned bv with Just i -> natFromInteger i | Nothing -> 0 end
 end
 
@@ -20,7 +20,7 @@ end
 
 type Mem_read_request 'pa 'ts 'arch_ak =
   <| Mem_read_request_access_kind : (Access_kind 'arch_ak);
-     Mem_read_request_va : maybe (list bitU);
+     Mem_read_request_va : maybe (list bool);
      Mem_read_request_pa : 'pa;
      Mem_read_request_translation : 'ts;
      Mem_read_request_size : integer;
@@ -41,17 +41,15 @@ val sail_mem_read : forall 'abort 'barrier 'cache_op 'fault 'pa 'tlb_op 'transla
 let sail_mem_read req = MonadWrap (
   Sail2_state_monad.bindS
     (Sail2_state_monad.read_memt_bytesS Sail2_instr_kinds.Read_plain (pa_to_nat req.Mem_read_request_pa) (nat_of_int req.Mem_read_request_size))
-    (fun (bytes, tag) -> Sail2_state_monad.bindS
-      (Sail2_state_monad.maybe_failS "bits_of_mem_bytes" (of_bits (bits_of_mem_bytes bytes)))
-      (fun bv -> Sail2_state_monad.returnS (Ok (bv, bool_of_bitU tag)))))
+    (fun (bytes, tag) -> Sail2_state_monad.returnS (Ok (of_bools (bools_of_mem_bytes bytes), Just tag))))
 
 type Mem_write_request 'pa 'ts 'arch_ak =
   <| Mem_write_request_access_kind : (Access_kind 'arch_ak);
-     Mem_write_request_va : maybe (list bitU);
+     Mem_write_request_va : maybe (list bool);
      Mem_write_request_pa : 'pa;
      Mem_write_request_translation : 'ts;
      Mem_write_request_size : integer;
-     Mem_write_request_value : maybe (list bitU);
+     Mem_write_request_value : maybe (list bool);
      Mem_write_request_tag : maybe bool; |>
 
 val mem_write_request_to_bl : forall  'pa 'ts 'arch_ak. Mem_write_request 'pa 'ts 'arch_ak -> Mem_write_request_bl 'pa 'ts 'arch_ak
@@ -75,7 +73,7 @@ let sail_mem_write req = MonadWrap (
      | Nothing -> Sail2_state_monad.returnS []
      end)
     (fun bv ->
-       let tag = match req.Mem_write_request_tag with Just t -> bitU_of_bool t | Nothing -> B0 end in
+       let tag = match req.Mem_write_request_tag with Just t -> t | Nothing -> false end in
        Sail2_state_monad.bindS
          (Sail2_state_monad.write_memt_bytesS Sail2_instr_kinds.Write_plain (pa_to_nat req.Mem_write_request_pa) (nat_of_int req.Mem_write_request_size) bv tag)
          (fun r -> Sail2_state_monad.returnS (Ok (Just r)))))

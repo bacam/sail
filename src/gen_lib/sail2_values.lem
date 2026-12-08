@@ -175,117 +175,6 @@ let maybe_failwith = function
   | Nothing -> failwith "maybe_failwith"
 end
 
-(*** Bits *)
-type bitU = B0 | B1 | BU
-
-let showBitU = function
-  | B0 -> "O"
-  | B1 -> "I"
-  | BU -> "U"
-end
-
-let bitU_char = function
-  | B0 -> #'0'
-  | B1 -> #'1'
-  | BU -> #'?'
-end
-
-instance (Show bitU)
-  let show = showBitU
-end
-
-val compare_bitU : bitU -> bitU -> ordering
-let compare_bitU l r = match (l, r) with
-  | (BU, BU) -> EQ
-  | (B0, B0) -> EQ
-  | (B1, B1) -> EQ
-  | (BU, _)  -> LT
-  | (_, BU)  -> GT
-  | (B0, _)  -> LT
-  | (_, _)   -> GT
-end
-
-instance (Ord bitU)
-  let compare = compare_bitU
-  let (<)  l r = (compare_bitU l r) = LT
-  let (<=) l r = (compare_bitU l r) <> GT
-  let (>)  l r = (compare_bitU l r) = GT
-  let (>=) l r = (compare_bitU l r) <> LT
-end
-
-class (BitU 'a)
-  val to_bitU : 'a -> bitU
-  val of_bitU : bitU -> 'a
-end
-
-instance (BitU bitU)
-  let to_bitU b = b
-  let of_bitU b = b
-end
-
-let bool_of_bitU = function
-  | B0 -> Just false
-  | B1 -> Just true
-  | BU -> Nothing
-  end
-
-let bitU_of_bool b = if b then B1 else B0
-
-(*instance (BitU bool)
-  let to_bitU = bitU_of_bool
-  let of_bitU = bool_of_bitU
-end*)
-
-let cast_bit_bool = bool_of_bitU
-
-let not_bit = function
-  | B1 -> B0
-  | B0 -> B1
-  | BU -> BU
-  end
-
-val is_one : integer -> bitU
-let is_one i =
-  if i = 1 then B1 else B0
-
-val and_bit : bitU -> bitU -> bitU
-let and_bit x y =
-  match (x, y) with
-    | (B0, _) -> B0
-    | (_, B0) -> B0
-    | (B1, B1) -> B1
-    | (_, _) -> BU
-  end
-
-val or_bit : bitU -> bitU -> bitU
-let or_bit x y =
-  match (x, y) with
-    | (B1, _) -> B1
-    | (_, B1) -> B1
-    | (B0, B0) -> B0
-    | (_, _) -> BU
-  end
-
-val xor_bit : bitU -> bitU -> bitU
-let xor_bit x y=
-  match (x, y) with
-    | (B0, B0) -> B0
-    | (B0, B1) -> B1
-    | (B1, B0) -> B1
-    | (B1, B1) -> B0
-    | (_, _) -> BU
-  end
-
-val (&.) : bitU -> bitU -> bitU
-let inline (&.) x y = and_bit x y
-
-val (|.) : bitU -> bitU -> bitU
-let inline (|.) x y = or_bit x y
-
-val (+.) : bitU -> bitU -> bitU
-let inline (+.) x y = xor_bit x y
-
-
 (*** Bool lists ***)
 
 val bools_of_nat_aux : integer -> natural -> list bool -> list bool
@@ -358,106 +247,82 @@ let bools_of_int len n =
 
 (*** Bit lists ***)
 
-val has_undefined_bits : list bitU -> bool
-let has_undefined_bits bs = List.any (function BU -> true | _ -> false end) bs
+(* TODO: remove shims *)
 
-let bits_of_nat len n = List.map bitU_of_bool (bools_of_nat len n)
+let bits_of_nat len n = bools_of_nat len n
 
-let nat_of_bits bits =
-  match (just_list (List.map bool_of_bitU bits)) with
-    | Just bs -> Just (nat_of_bools bs)
-    | Nothing -> Nothing
-  end
+let nat_of_bits bits = nat_of_bools bits
 
-let not_bits = List.map not_bit
+let not_bits = List.map not
 
 val binop_list : forall 'a. ('a -> 'a -> 'a) -> list 'a -> list 'a -> list 'a
 let binop_list op xs ys =
   foldr (fun (x, y) acc -> op x y :: acc) [] (zip xs ys)
 
-let unsigned_of_bits bits =
-  match (just_list (List.map bool_of_bitU bits)) with
-    | Just bs -> Just (unsigned_of_bools bs)
-    | Nothing -> Nothing
-  end
+let unsigned_of_bits bits = unsigned_of_bools bits
 
-let signed_of_bits bits =
-  match (just_list (List.map bool_of_bitU bits)) with
-    | Just bs -> Just (signed_of_bools bs)
-    | Nothing -> Nothing
-  end
+let signed_of_bits bits = signed_of_bools bits
 
-val int_of_bits : bool -> list bitU -> maybe integer
-let int_of_bits sign bs = if sign then signed_of_bits bs else unsigned_of_bits bs
+val int_of_bits : bool -> list bool -> maybe integer
+let int_of_bits sign bs = Just (if sign then signed_of_bits bs else unsigned_of_bits bs)
 
-let extz_bits len bits = ext_list B0 len bits
+let extz_bits len bits = ext_list false len bits
 let exts_bits len bits =
   match bits with
-  | BU :: _ -> ext_list BU len bits
-  | B1 :: _ -> ext_list B1 len bits
-  | _ -> ext_list B0 len bits
+  | true :: _ -> ext_list true len bits
+  | _ -> ext_list false len bits
   end
 
-let rec add_one_bit_ignore_overflow_aux bits = match bits with
-  | [] -> []
-  | B0 :: bits -> B1 :: bits
-  | B1 :: bits -> B0 :: add_one_bit_ignore_overflow_aux bits
-  | BU :: bits -> BU :: List.map (fun _ -> BU) bits
-end
-declare {isabelle; hol} termination_argument add_one_bit_ignore_overflow_aux = automatic
+let add_one_bit_ignore_overflow bits = add_one_bool_ignore_overflow bits
 
-let add_one_bit_ignore_overflow bits =
-  List.reverse (add_one_bit_ignore_overflow_aux (List.reverse bits))
-
-(*let bit_list_of_int n = List.map bitU_of_bool (bool_list_of_int n)
-let bits_of_int len n = exts_bits len (bit_list_of_int n)*)
-let bits_of_int len n = List.map bitU_of_bool (bools_of_int len n)
+let bits_of_int len n = bools_of_int len n
 
 val arith_op_bits :
-  (integer -> integer -> integer) -> bool -> list bitU -> list bitU -> list bitU
+  (integer -> integer -> integer) -> bool -> list bool -> list bool -> list bool
 let arith_op_bits op sign l r =
   match (int_of_bits sign l, int_of_bits sign r) with
     | (Just li, Just ri) -> bits_of_int (length_list l) (op li ri)
-    | (_, _) -> repeat [BU] (length_list l)
+    | (_, _) -> repeat [false] (length_list l)
   end
 
+(* TODO: is there a better way of doing this for bools? *)
 let char_of_nibble = function
-  | (B0, B0, B0, B0) -> Just #'0'
-  | (B0, B0, B0, B1) -> Just #'1'
-  | (B0, B0, B1, B0) -> Just #'2'
-  | (B0, B0, B1, B1) -> Just #'3'
-  | (B0, B1, B0, B0) -> Just #'4'
-  | (B0, B1, B0, B1) -> Just #'5'
-  | (B0, B1, B1, B0) -> Just #'6'
-  | (B0, B1, B1, B1) -> Just #'7'
-  | (B1, B0, B0, B0) -> Just #'8'
-  | (B1, B0, B0, B1) -> Just #'9'
-  | (B1, B0, B1, B0) -> Just #'A'
-  | (B1, B0, B1, B1) -> Just #'B'
-  | (B1, B1, B0, B0) -> Just #'C'
-  | (B1, B1, B0, B1) -> Just #'D'
-  | (B1, B1, B1, B0) -> Just #'E'
-  | (B1, B1, B1, B1) -> Just #'F'
+  | (false, false, false, false) -> Just #'0'
+  | (false, false, false,  true) -> Just #'1'
+  | (false, false,  true, false) -> Just #'2'
+  | (false, false,  true,  true) -> Just #'3'
+  | (false,  true, false, false) -> Just #'4'
+  | (false,  true, false,  true) -> Just #'5'
+  | (false,  true,  true, false) -> Just #'6'
+  | (false,  true,  true,  true) -> Just #'7'
+  | ( true, false, false, false) -> Just #'8'
+  | ( true, false, false,  true) -> Just #'9'
+  | ( true, false,  true, false) -> Just #'A'
+  | ( true, false,  true,  true) -> Just #'B'
+  | ( true,  true, false, false) -> Just #'C'
+  | ( true,  true, false,  true) -> Just #'D'
+  | ( true,  true,  true, false) -> Just #'E'
+  | ( true,  true,  true,  true) -> Just #'F'
   | _ -> Nothing
   end
 
 let nibble_of_char = function
-  | #'0' -> Just (B0, B0, B0, B0)
-  | #'1' -> Just (B0, B0, B0, B1)
-  | #'2' -> Just (B0, B0, B1, B0)
-  | #'3' -> Just (B0, B0, B1, B1)
-  | #'4' -> Just (B0, B1, B0, B0)
-  | #'5' -> Just (B0, B1, B0, B1)
-  | #'6' -> Just (B0, B1, B1, B0)
-  | #'7' -> Just (B0, B1, B1, B1)
-  | #'8' -> Just (B1, B0, B0, B0)
-  | #'9' -> Just (B1, B0, B0, B1)
-  | #'A' -> Just (B1, B0, B1, B0)
-  | #'B' -> Just (B1, B0, B1, B1)
-  | #'C' -> Just (B1, B1, B0, B0)
-  | #'D' -> Just (B1, B1, B0, B1)
-  | #'E' -> Just (B1, B1, B1, B0)
-  | #'F' -> Just (B1, B1, B1, B1)
+  | #'0' -> Just (false, false, false, false)
+  | #'1' -> Just (false, false, false,  true)
+  | #'2' -> Just (false, false,  true, false)
+  | #'3' -> Just (false, false,  true,  true)
+  | #'4' -> Just (false,  true, false, false)
+  | #'5' -> Just (false,  true, false,  true)
+  | #'6' -> Just (false,  true,  true, false)
+  | #'7' -> Just (false,  true,  true,  true)
+  | #'8' -> Just ( true, false, false, false)
+  | #'9' -> Just ( true, false, false,  true)
+  | #'A' -> Just ( true, false,  true, false)
+  | #'B' -> Just ( true, false,  true,  true)
+  | #'C' -> Just ( true,  true, false, false)
+  | #'D' -> Just ( true,  true, false,  true)
+  | #'E' -> Just ( true,  true,  true, false)
+  | #'F' -> Just ( true,  true,  true,  true)
   | _ -> Nothing
   end
 
@@ -474,10 +339,12 @@ let rec hexstring_of_bits bs = match bs with
   end
 declare {isabelle; hol} termination_argument hexstring_of_bits = automatic
 
+let bool_char b = if b then #'1' else #'0'
+
 let show_bitlist_prefix c bs =
   match hexstring_of_bits bs with
   | Just s -> toString (c :: #'x' :: s)
-  | Nothing -> toString (c :: #'b' :: map bitU_char bs)
+  | Nothing -> toString (c :: #'b' :: map bool_char bs)
   end
 
 let show_bitlist bs = show_bitlist_prefix #'0' bs
@@ -616,9 +483,9 @@ let update_list is_inc xs n x =
   if is_inc then update_list_inc xs n x else update_list_dec xs n x
 
 let extract_only_bit = function
-  | [] ->  BU
+  | [] ->  false
   | [e] -> e
-  | _ ->   BU
+  | _ ->   false
 end
 
 (*** Machine words *)
@@ -649,27 +516,27 @@ val update_slice_mword : forall 'a 'b. bool -> mword 'a -> integer -> integer ->
 let update_slice_mword is_inc w i j w' =
   if is_inc then update_slice_mword_inc w i j w' else update_slice_mword_dec w i j w'
 
-val access_mword_dec : forall 'a. mword 'a -> integer -> bitU
-let access_mword_dec w n = bitU_of_bool (getBit w (nat_of_int n))
+val access_mword_dec : forall 'a. mword 'a -> integer -> bool
+let access_mword_dec w n = getBit w (nat_of_int n)
 
-val access_mword_inc : forall 'a. mword 'a -> integer -> bitU
+val access_mword_inc : forall 'a. mword 'a -> integer -> bool
 let access_mword_inc w n =
   let top = (length_mword w) - 1 in
   access_mword_dec w (top - n)
 
-val access_mword : forall 'a. bool -> mword 'a -> integer -> bitU
+val access_mword : forall 'a. bool -> mword 'a -> integer -> bool
 let access_mword is_inc w n =
   if is_inc then access_mword_inc w n else access_mword_dec w n
 
 val update_mword_bool_dec : forall 'a. mword 'a -> integer -> bool -> mword 'a
 let update_mword_bool_dec w n b = setBit w (nat_of_int n) b
-let update_mword_dec w n b = Maybe.map (update_mword_bool_dec w n) (bool_of_bitU b)
+let update_mword_dec w n b = update_mword_bool_dec w n b
 
 val update_mword_bool_inc : forall 'a. mword 'a -> integer -> bool -> mword 'a
 let update_mword_bool_inc w n b =
   let top = (length_mword w) - 1 in
   update_mword_bool_dec w (top - n) b
-let update_mword_inc w n b = Maybe.map (update_mword_bool_inc w n) (bool_of_bitU b)
+let update_mword_inc w n b = update_mword_bool_inc w n b
 
 val int_of_mword : forall 'a. bool -> mword 'a -> integer
 let int_of_mword sign w =
@@ -688,10 +555,7 @@ let make_the_value _ = the_value
 (*** Bitvectors *)
 
 class (Bitvector 'a)
-  val bits_of : 'a -> list bitU
-  (* We allow of_bits to be partial, as not all bitvector representations
-     support undefined bits *)
-  val of_bits : list bitU -> maybe 'a
+  val bools_of : 'a -> list bool
   val of_bools : list bool -> 'a
   val length : 'a -> integer
   (* of_int: the first parameter specifies the desired length of the bitvector *)
@@ -704,25 +568,34 @@ class (Bitvector 'a)
   val arith_op_bv : (integer -> integer -> integer) -> bool -> 'a -> 'a -> 'a
 end
 
-val of_bits_failwith : forall 'a. Bitvector 'a => list bitU -> 'a
-let of_bits_failwith bits = maybe_failwith (of_bits bits)
-
 let int_of_bv sign = if sign then signed else unsigned
 
-instance forall 'a. BitU 'a => (Bitvector (list 'a))
-  let bits_of v = List.map to_bitU v
-  let of_bits v = Just (List.map of_bitU v)
-  let of_bools v = List.map of_bitU (List.map bitU_of_bool v)
-  let of_int len n = List.map of_bitU (bits_of_int len n)
+class (BoolHack 'a)
+  val bool_of : 'a -> bool
+  val of_bool : bool -> 'a
+  val bool_list_of : list 'a -> list bool
+  val of_bool_list : list bool -> list 'a
+end
+
+instance (BoolHack bool)
+  let bool_of b = b
+  let of_bool b = b
+  let bool_list_of bs = bs
+  let of_bool_list bs = bs
+end
+
+instance forall 'a. BoolHack 'a => (Bitvector (list 'a))
+  let bools_of v = bool_list_of v
+  let of_bools v = of_bool_list v
+  let of_int len n = of_bool_list (bits_of_int len n)
   let length = length_list
-  let unsigned v = unsigned_of_bits (List.map to_bitU v)
-  let signed v = signed_of_bits (List.map to_bitU v)
-  let arith_op_bv op sign l r = List.map of_bitU (arith_op_bits op sign (List.map to_bitU l) (List.map to_bitU r))
+  let unsigned v = Just (unsigned_of_bits (bool_list_of v))
+  let signed v = Just (signed_of_bits (bool_list_of v))
+  let arith_op_bv op sign l r = of_bool_list (arith_op_bits op sign (bool_list_of l) (bool_list_of r))
 end
 
 instance forall 'a. Size 'a => (Bitvector (mword 'a))
-  let bits_of v = List.map bitU_of_bool (bitlistFromWord v)
-  let of_bits v = Maybe.map wordFromBitlist (just_list (List.map bool_of_bitU v))
+  let bools_of v = bitlistFromWord v
   let of_bools v = wordFromBitlist v
   let of_int = (fun _ n -> wordFromInteger n)
   let length v = integerFromNat (word_length v)
@@ -731,32 +604,32 @@ instance forall 'a. Size 'a => (Bitvector (mword 'a))
   let arith_op_bv op sign l r = wordFromInteger (op (int_of_mword sign l) (int_of_mword sign r))
 end
 
-let access_bv_inc v n = access_list true  (bits_of v) n
-let access_bv_dec v n = access_list false (bits_of v) n
+let access_bv_inc v n = access_list true  (bools_of v) n
+let access_bv_dec v n = access_list false (bools_of v) n
 
-let update_bv_inc v n b = update_list true  (bits_of v) n b
-let update_bv_dec v n b = update_list false (bits_of v) n b
+let update_bv_inc v n b = update_list true  (bools_of v) n b
+let update_bv_dec v n b = update_list false (bools_of v) n b
 
-let subrange_bv_inc v i j = subrange_list true  (bits_of v) i j
-let subrange_bv_dec v i j = subrange_list false (bits_of v) i j
+let subrange_bv_inc v i j = subrange_list true  (bools_of v) i j
+let subrange_bv_dec v i j = subrange_list false (bools_of v) i j
 
-let update_subrange_bv_inc v i j v' = update_subrange_list true  (bits_of v) i j (bits_of v')
-let update_subrange_bv_dec v i j v' = update_subrange_list false (bits_of v) i j (bits_of v')
+let update_subrange_bv_inc v i j v' = update_subrange_list true  (bools_of v) i j (bools_of v')
+let update_subrange_bv_dec v i j v' = update_subrange_list false (bools_of v) i j (bools_of v')
 
-val extz_bv : forall 'a. Bitvector 'a => integer -> 'a -> list bitU
-let extz_bv n v = extz_bits n (bits_of v)
+val extz_bv : forall 'a. Bitvector 'a => integer -> 'a -> list bool
+let extz_bv n v = extz_bits n (bools_of v)
 
-val exts_bv : forall 'a. Bitvector 'a => integer -> 'a -> list bitU
-let exts_bv n v = exts_bits n (bits_of v)
+val exts_bv : forall 'a. Bitvector 'a => integer -> 'a -> list bool
+let exts_bv n v = exts_bits n (bools_of v)
 
 val nat_of_bv : forall 'a. Bitvector 'a => 'a -> maybe nat
 let nat_of_bv v = Maybe.map nat_of_int (unsigned v)
 
 val string_of_bv : forall 'a. Bitvector 'a => 'a -> string
-let string_of_bv v = show_bitlist (bits_of v)
+let string_of_bv v = show_bitlist (bools_of v)
 
 val string_of_bv_subrange : forall 'a. Bitvector 'a => 'a -> integer -> integer -> string
-let string_of_bv_subrange v i j = show_bitlist (subrange_bv_dec (bits_of v) i j)
+let string_of_bv_subrange v i j = show_bitlist (subrange_bv_dec (bools_of v) i j)
 
 val print_bits : forall 'a. Bitvector 'a => string -> 'a -> unit
 let print_bits str v = print_endline (str ^ string_of_bv v)
@@ -770,36 +643,35 @@ let dec_str bv = show bv
 val concat_str : string -> string -> string
 let concat_str str1 str2 = str1 ^ str2
 
-val int_of_bit : bitU -> integer
+val int_of_bit : bool -> integer
 let int_of_bit b =
   match b with
-  | B0 -> 0
-  | B1 -> 1
-  | _ -> failwith "int_of_bit saw unknown"
+  | false -> 0
+  | true -> 1
   end
 
-val count_leading_zero_bits : list bitU -> integer
+val count_leading_zero_bits : list bool -> integer
 let rec count_leading_zero_bits v =
   match v with
-  | B0 :: v' -> count_leading_zero_bits v' + 1
+  | false :: v' -> count_leading_zero_bits v' + 1
   | _ -> 0
   end
 
 val count_leading_zeros_bv : forall 'a. Bitvector 'a => 'a -> integer
-let count_leading_zeros_bv v = count_leading_zero_bits (bits_of v)
+let count_leading_zeros_bv v = count_leading_zero_bits (bools_of v)
 
-val count_trailing_zero_bits : list bitU -> integer
+val count_trailing_zero_bits : list bool -> integer
 let count_trailing_zero_bits v = count_leading_zeros_bv (List.reverse v)
 
 val count_trailing_zeros_bv : forall 'a. Bitvector 'a => 'a -> integer
-let count_trailing_zeros_bv v = count_trailing_zero_bits (bits_of v)
+let count_trailing_zeros_bv v = count_trailing_zero_bits (bools_of v)
 
 val decimal_string_of_bv : forall 'a. Bitvector 'a => 'a -> string
 let decimal_string_of_bv bv =
   let place_values =
     List.mapi
       (fun i b -> (int_of_bit b) * (2 ** i))
-      (List.reverse (bits_of bv))
+      (List.reverse (bools_of bv))
   in
   let sum = List.foldl (+) 0 place_values in
   show sum
@@ -814,7 +686,7 @@ let align_bits x y =
 
 (*** Bytes and addresses *)
 
-type memory_byte = list bitU
+type memory_byte = list bool
 
 val byte_chunks : forall 'a. list 'a -> maybe (list (list 'a))
 let rec byte_chunks bs = match bs with
@@ -826,56 +698,13 @@ end
 declare {isabelle; hol} termination_argument byte_chunks = automatic
 
 val bytes_of_bits : forall 'a. Bitvector 'a => 'a -> maybe (list memory_byte)
-let bytes_of_bits bs = byte_chunks (bits_of bs)
+let bytes_of_bits bs = byte_chunks (bools_of bs)
 
-val bits_of_bytes : list memory_byte -> list bitU
-let bits_of_bytes bs = List.concat (List.map bits_of bs)
+val bools_of_bytes : list memory_byte -> list bool
+let bools_of_bytes bs = List.concat bs
 
 let mem_bytes_of_bits bs = Maybe.map List.reverse (bytes_of_bits bs)
-let bits_of_mem_bytes bs = bits_of_bytes (List.reverse bs)
-
-(*val bitv_of_byte_lifteds : list Sail_impl_base.byte_lifted -> list bitU
-let bitv_of_byte_lifteds v =
-  foldl (fun x (Byte_lifted y) -> x ++ (List.map bitU_of_bit_lifted y)) [] v
-
-val bitv_of_bytes : list Sail_impl_base.byte -> list bitU
-let bitv_of_bytes v =
-  foldl (fun x (Byte y) -> x ++ (List.map bitU_of_bit y)) [] v
-
-val byte_lifteds_of_bitv : list bitU -> list byte_lifted
-let byte_lifteds_of_bitv bits =
-  let bits = List.map bit_lifted_of_bitU bits in
-  byte_lifteds_of_bit_lifteds bits
-
-val bytes_of_bitv : list bitU -> list byte
-let bytes_of_bitv bits =
-  let bits = List.map bit_of_bitU bits in
-  bytes_of_bits bits
-
-val bit_lifteds_of_bitUs : list bitU -> list bit_lifted
-let bit_lifteds_of_bitUs bits = List.map bit_lifted_of_bitU bits
-
-val bit_lifteds_of_bitv : list bitU -> list bit_lifted
-let bit_lifteds_of_bitv v = bit_lifteds_of_bitUs v
-
-
-val address_lifted_of_bitv : list bitU -> address_lifted
-let address_lifted_of_bitv v =
-  let byte_lifteds = byte_lifteds_of_bitv v in
-  let maybe_address_integer =
-    match (maybe_all (List.map byte_of_byte_lifted byte_lifteds)) with
-    | Just bs -> Just (integer_of_byte_list bs)
-    | _ -> Nothing
-    end in
-  Address_lifted byte_lifteds maybe_address_integer
-
-val bitv_of_address_lifted : address_lifted -> list bitU
-let bitv_of_address_lifted (Address_lifted bs _) = bitv_of_byte_lifteds bs
-
-val address_of_bitv : list bitU -> address
-let address_of_bitv v =
-  let bytes = bytes_of_bitv v in
-  address_of_byte_list bytes*)
+let bools_of_mem_bytes bs = bools_of_bytes (List.reverse bs)
 
 let rec reverse_endianness_list bits =
   if List.length bits <= 8 then bits else
@@ -883,18 +712,6 @@ let rec reverse_endianness_list bits =
 
 
 (*** Registers *)
-
-(*type register_field = string
-type register_field_index = string * (integer * integer) (* name, start and end *)
-
-type register =
-  | Register of string * (* name *)
-                integer * (* length *)
-                integer * (* start index *)
-                bool * (* is increasing *)
-                  list register_field_index
-  | UndefinedRegister of integer (* length *)
-  | RegisterPair of register * register*)
 
 class (Register_Value 'rv)
   val bool_of_regval : 'rv -> maybe bool
@@ -945,129 +762,6 @@ type field_ref 'regtype 'a =
      get_field : 'regtype -> 'a;
      set_field : 'regtype -> 'a -> 'regtype |>
 
-(*let name_of_reg = function
-  | Register name _ _ _ _ -> name
-  | UndefinedRegister _ -> failwith "name_of_reg UndefinedRegister"
-  | RegisterPair _ _ -> failwith "name_of_reg RegisterPair"
-end
-
-let size_of_reg = function
-  | Register _ size _ _ _ -> size
-  | UndefinedRegister size -> size
-  | RegisterPair _ _ -> failwith "size_of_reg RegisterPair"
-end
-
-let start_of_reg = function
-  | Register _ _ start _ _ -> start
-  | UndefinedRegister _ -> failwith "start_of_reg UndefinedRegister"
-  | RegisterPair _ _ -> failwith "start_of_reg RegisterPair"
-end
-
-let is_inc_of_reg = function
-  | Register _ _ _ is_inc _ -> is_inc
-  | UndefinedRegister _ -> failwith "is_inc_of_reg UndefinedRegister"
-  | RegisterPair _ _ -> failwith "in_inc_of_reg RegisterPair"
-end
-
-let dir_of_reg = function
-  | Register _ _ _ is_inc _ -> dir_of_bool is_inc
-  | UndefinedRegister _ -> failwith "dir_of_reg UndefinedRegister"
-  | RegisterPair _ _ -> failwith "dir_of_reg RegisterPair"
-end
-
-let size_of_reg_nat reg = natFromInteger (size_of_reg reg)
-let start_of_reg_nat reg = natFromInteger (start_of_reg reg)
-
-val register_field_indices_aux : register -> register_field -> maybe (integer * integer)
-let rec register_field_indices_aux register rfield =
-  match register with
-  | Register _ _ _ _ rfields -> List.lookup rfield rfields
-  | RegisterPair r1 r2 ->
-      let m_indices = register_field_indices_aux r1 rfield in
-      if isJust m_indices then m_indices else register_field_indices_aux r2 rfield
-  | UndefinedRegister _ -> Nothing
-  end
-
-val register_field_indices : register -> register_field -> integer * integer
-let register_field_indices register rfield =
-  match register_field_indices_aux register rfield with
-  | Just indices -> indices
-  | Nothing -> failwith "Invalid register/register-field combination"
-  end
-
-let register_field_indices_nat reg regfield=
-  let (i,j) = register_field_indices reg regfield in
-  (natFromInteger i,natFromInteger j)*)
-
-(*let rec external_reg_value reg_name v =
-  let (internal_start, external_start, direction) =
-    match reg_name with
-     | Reg _ start size dir ->
-        (start, (if dir = D_increasing then start else (start - (size +1))), dir)
-     | Reg_slice _ reg_start dir (slice_start, _) ->
-        ((if dir = D_increasing then slice_start else (reg_start - slice_start)),
-         slice_start, dir)
-     | Reg_field _ reg_start dir _ (slice_start, _) ->
-        ((if dir = D_increasing then slice_start else (reg_start - slice_start)),
-         slice_start, dir)
-     | Reg_f_slice _ reg_start dir _ _ (slice_start, _) ->
-        ((if dir = D_increasing then slice_start else (reg_start - slice_start)),
-         slice_start, dir)
-     end in
-  let bits = bit_lifteds_of_bitv v in
-  <| rv_bits           = bits;
-     rv_dir            = direction;
-     rv_start          = external_start;
-     rv_start_internal = internal_start |>
-
-val internal_reg_value : register_value -> list bitU
-let internal_reg_value v =
-  List.map bitU_of_bit_lifted v.rv_bits
-         (*(integerFromNat v.rv_start_internal)
-         (v.rv_dir = D_increasing)*)
-
-
-let external_slice (d:direction) (start:nat) ((i,j):(nat*nat)) =
-  match d with
-  (* This is the case the thread/concurrency model expects, so no change needed *)
-  | D_increasing -> (i,j)
-  | D_decreasing -> let slice_i = start - i in
-                    let slice_j = (i - j) + slice_i in
-                    (slice_i,slice_j)
-  end *)
-
-(* TODO
-let external_reg_whole r =
-  Reg (r.name) (natFromInteger r.start) (natFromInteger r.size) (dir_of_bool r.is_inc)
-
-let external_reg_slice r (i,j) =
-  let start = natFromInteger r.start in
-  let dir = dir_of_bool r.is_inc in
-  Reg_slice (r.name) start dir (external_slice dir start (i,j))
-
-let external_reg_field_whole reg rfield =
-  let (m,n) = register_field_indices_nat reg rfield in
-  let start = start_of_reg_nat reg in
-  let dir = dir_of_reg reg in
-  Reg_field (name_of_reg reg) start dir rfield (external_slice dir start (m,n))
-
-let external_reg_field_slice reg rfield (i,j) =
-  let (m,n) = register_field_indices_nat reg rfield in
-  let start = start_of_reg_nat reg in
-  let dir = dir_of_reg reg in
-  Reg_f_slice (name_of_reg reg) start dir rfield
-              (external_slice dir start (m,n))
-              (external_slice dir start (i,j))*)
-
-(*val external_mem_value : list bitU -> memory_value
-let external_mem_value v =
-  byte_lifteds_of_bitv v $> List.reverse
-
-val internal_mem_value : memory_value -> list bitU
-let internal_mem_value bytes =
-  List.reverse bytes $> bitv_of_byte_lifteds*)
-
-
 val foreach : forall 'a 'vars.
   (list 'a) -> 'vars -> ('a -> 'vars -> 'vars) -> 'vars
 let rec foreach l vars body =
@@ -1109,56 +803,3 @@ let toNaturalFiveTup (n1,n2,n3,n4,n5) =
    toNatural n3,
    toNatural n4,
    toNatural n5)
-
-(* Let the following types be generated by Sail per spec, using either bitlists
-   or machine words as bitvector representation *)
-(*type regfp =
-  | RFull of (string)
-  | RSlice of (string * integer * integer)
-  | RSliceBit of (string * integer)
-  | RField of (string * string)
-
-type niafp =
-  | NIAFP_successor
-  | NIAFP_concrete_address of vector bitU
-  | NIAFP_indirect_address
-
-(* only for MIPS *)
-type diafp =
-  | DIAFP_none
-  | DIAFP_concrete of vector bitU
-  | DIAFP_reg of regfp
-
-let regfp_to_reg (reg_info : string -> maybe string -> (nat * nat * direction * (nat * nat))) = function
-  | RFull name ->
-     let (start,length,direction,_) = reg_info name Nothing in
-     Reg name start length direction
-  | RSlice (name,i,j) ->
-     let i = natFromInteger i in
-     let j = natFromInteger j in
-     let (start,length,direction,_) = reg_info name Nothing in
-     let slice = external_slice direction start (i,j) in
-     Reg_slice name start direction slice
-  | RSliceBit (name,i) ->
-     let i = natFromInteger i in
-     let (start,length,direction,_) = reg_info name Nothing in
-     let slice = external_slice direction start (i,i) in
-     Reg_slice name start direction slice
-  | RField (name,field_name) ->
-     let (start,length,direction,span) = reg_info name (Just field_name) in
-     let slice = external_slice direction start span in
-     Reg_field name start direction field_name slice
-end
-
-let niafp_to_nia reginfo = function
-  | NIAFP_successor -> NIA_successor
-  | NIAFP_concrete_address v -> NIA_concrete_address (address_of_bitv v)
-  | NIAFP_indirect_address -> NIA_indirect_address
-end
-
-let diafp_to_dia reginfo = function
-  | DIAFP_none -> DIA_none
-  | DIAFP_concrete v -> DIA_concrete_address (address_of_bitv v)
-  | DIAFP_reg r -> DIA_register (regfp_to_reg reginfo r)
-end
-*)

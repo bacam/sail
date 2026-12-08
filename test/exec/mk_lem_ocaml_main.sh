@@ -28,7 +28,7 @@ else
     LIBRARIES="$LIBRARIES operators_mwords"
     FROMADDR='Z.to_int (Lem.naturalFromWord bs)'
   else
-    FROMADDR='match unsigned_of_bits bs with Some i -> Z.to_int i | None -> failwith "Bad address"'
+    FROMADDR='Z.to_int (unsigned_of_bits bs)'
   fi
   sed -e "s/MODULENAME/$2/g" -e "s/REGSTATE/$REGSTATE/g" -e "s/FROMADDR/$FROMADDR/g" < ../$TEMPLATE > main.ml
 fi

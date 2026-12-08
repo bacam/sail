@@ -102,8 +102,8 @@ val choose_bool : forall 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'tr
   string -> monad 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'trans_end 'mem_acc 'addr 'addr_space 'rv bool 'e
 let choose_bool _descr = MonadWrap (Sail2_state_monad.choose_boolS ())
 val choose_bit : forall 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'trans_end 'mem_acc 'addr 'addr_space 'rv 'e.
-  string -> monad 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'trans_end 'mem_acc 'addr 'addr_space 'rv bitU 'e
-let choose_bit _descr = MonadWrap (Sail2_state_monad.bindS (Sail2_state_monad.choose_boolS ()) (fun b -> Sail2_state_monad.returnS (bitU_of_bool b)))
+  string -> monad 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'trans_end 'mem_acc 'addr 'addr_space 'rv bool 'e
+let choose_bit _descr = MonadWrap (Sail2_state_monad.choose_boolS ())
 val choose_int : forall 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'trans_end 'mem_acc 'addr 'addr_space 'rv 'e.
   string -> monad 'abort 'barrier 'cache_op 'exn 'tlb_op 'trans_start 'trans_end 'mem_acc 'addr 'addr_space 'rv integer 'e
 let choose_int _descr = MonadWrap (Sail2_state_monad.chooseS universal)

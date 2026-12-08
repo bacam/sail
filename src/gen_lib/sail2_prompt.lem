@@ -67,40 +67,6 @@ let and_boolM l r = l >>= (fun l -> if l then r else return false)
 val or_boolM : forall 'rv 'e. monad 'rv bool 'e -> monad 'rv bool 'e -> monad 'rv bool 'e
 let or_boolM l r = l >>= (fun l -> if l then return true else r)
 
-val bool_of_bitU_fail : forall 'rv 'e. bitU -> monad 'rv bool 'e
-let bool_of_bitU_fail = function
-  | B0 -> return false
-  | B1 -> return true
-  | BU -> Fail "bool_of_bitU"
-end
-
-val bool_of_bitU_nondet : forall 'rv 'e. Register_Value 'rv => bitU -> monad 'rv bool 'e
-let bool_of_bitU_nondet = function
-  | B0 -> return false
-  | B1 -> return true
-  | BU -> choose_bool "bool_of_bitU"
-end
-
-val bools_of_bits_nondet : forall 'rv 'e. Register_Value 'rv => list bitU -> monad 'rv (list bool) 'e
-let bools_of_bits_nondet bits =
-  foreachM bits []
-    (fun b bools ->
-      bool_of_bitU_nondet b >>= (fun b ->
-      return (bools ++ [b])))
-
-val of_bits_nondet : forall 'rv 'a 'e. Bitvector 'a, Register_Value 'rv => list bitU -> monad 'rv 'a 'e
-let of_bits_nondet bits =
-  bools_of_bits_nondet bits >>= (fun bs ->
-  return (of_bools bs))
-
-val of_bits_fail : forall 'rv 'a 'e. Bitvector 'a => list bitU -> monad 'rv 'a 'e
-let of_bits_fail bits = maybe_fail "of_bits" (of_bits bits)
-
-val mword_nondet : forall 'rv 'a 'e. Size 'a, Register_Value 'rv => unit -> monad 'rv (mword 'a) 'e
-let mword_nondet () =
-  bools_of_bits_nondet (repeat [BU] (integerFromNat size)) >>= (fun bs ->
-  return (wordFromBitlist bs))
-
 val whileM : forall 'rv 'vars 'e. 'vars -> ('vars -> monad 'rv bool 'e) ->
                 ('vars -> monad 'rv 'vars 'e) -> monad 'rv 'vars 'e
 let rec whileM vars cond body =

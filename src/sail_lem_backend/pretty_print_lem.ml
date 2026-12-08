@@ -101,7 +101,7 @@ let rec fix_id remove_tick name =
   | "non_assoc" | "non_exec" | "special" | "target_rep" | "target_sorts" | "target_type" | "target_const" | "lemma"
   | "theorem" | "do" | "witness" | "assert" | "lsl" | "lsr" | "asr" | "type" | "fun" | "function" | "raise" | "try"
   | "match" | "with" | "check" | "field" | "LT" | "lt" | "lteq" | "GT" | "gt" | "gteq" | "EQ" | "eq" | "neq" | "integer"
-  | "union" | "inter" | "subset" | "zero_extend" | "sign_extend" | "zeros" | "B0" | "B1" | "Nothing" | "Just" | "not"
+  | "union" | "inter" | "subset" | "zero_extend" | "sign_extend" | "zeros" | "Nothing" | "Just" | "not"
   | "sail_unwrap_value" ->
       name ^ "'"
   | _ ->
@@ -355,7 +355,7 @@ let doc_typ_lem, doc_typ_lem_brackets, doc_atomic_typ_lem, doc_typ_arg_lem =
     | Typ_app (Id_aux (Id "bitvector", _), [A_aux (A_nexp m, _)]) ->
         let tpp =
           if !Monomorphise.opt_mwords then string "mword " ^^ doc_nexp_lem (nexp_simp m)
-          else string "list" ^^ space ^^ string "bitU"
+          else string "list" ^^ space ^^ string "bool"
         in
         if atyp_needed then parens tpp else tpp
     | Typ_app (Id_aux (Id "register", _), [A_aux (A_typ etyp, _)]) ->
@@ -499,7 +499,7 @@ let doc_tannot_lem ctxt env eff typ =
 let min_int32 = Z.of_int64 (Int64.of_int32 Int32.min_int)
 let max_int32 = Z.of_int64 (Int64.of_int32 Int32.max_int)
 
-let doc_bit = function B0 -> string "B0" | B1 -> string "B1"
+let doc_bit = function B0 -> string "false" | B1 -> string "true"
 
 let rec doc_lit_lem (L_aux (lit, l)) =
   match lit with

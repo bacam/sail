@@ -2,15 +2,13 @@ open Sail2_values
 open Sail2_state_monad
 open Sail2_instr_kinds
 
-let from_bit = function B0 -> false | B1 -> true | BU -> false
+let from_bits bs = Lem.wordFromBitlist bs
 
-let from_bits bs = Lem.wordFromBitlist (List.map from_bit bs)
-
-let to_bits bv = List.map bitU_of_bool (Lem.bitlistFromWord bv)
+let to_bits bv = Lem.bitlistFromWord bv
 
 let from_addr bs = FROMADDR
 
-let bitlist_instance = instance_Sail2_values_Bitvector_list_dict instance_Sail2_values_BitU_Sail2_values_bitU_dict
+let bitlist_instance = instance_Sail2_values_Bitvector_list_dict instance_Sail2_values_BoolHack_bool_dict
 
 let rec liftState ra m =
   let open Sail2_concurrency_interface in
@@ -27,7 +25,7 @@ let rec liftState ra m =
       bindS
         (read_memt_bytesS Read_plain (from_addr req.mem_read_request_bl_pa) (Z.to_int req.mem_read_request_bl_size))
         (fun (v, t) ->
-          liftState ra (k (Ok (bits_of_mem_bytes v, if req.mem_read_request_bl_tag then Some (from_bit t) else None)))
+          liftState ra (k (Ok (bools_of_mem_bytes v, if req.mem_read_request_bl_tag then Some t else None)))
         )
   | Mem_write_request (req, k) -> (
       match Option.bind req.mem_write_request_bl_value (mem_bytes_of_bits bitlist_instance) with
@@ -36,7 +34,7 @@ let rec liftState ra m =
             (write_memt_bytesS Write_plain (from_addr req.mem_write_request_bl_pa)
                (Z.to_int req.mem_write_request_bl_size)
                v
-               (match req.mem_write_request_bl_tag with Some t -> bitU_of_bool t | None -> B0)
+               (match req.mem_write_request_bl_tag with Some t -> t | None -> false)
             )
             (fun v -> liftState ra (k (Ok (Some v))))
     )

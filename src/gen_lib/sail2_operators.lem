@@ -4,21 +4,21 @@ open import Sail2_values
 
 (*** Bit vector operations *)
 
-val concat_bv : forall 'a 'b. Bitvector 'a, Bitvector 'b => 'a -> 'b -> list bitU
-let concat_bv l r = (bits_of l ++ bits_of r)
+val concat_bv : forall 'a 'b. Bitvector 'a, Bitvector 'b => 'a -> 'b -> list bool
+let concat_bv l r = (bools_of l ++ bools_of r)
 
-val cons_bv : forall 'a. Bitvector 'a => bitU -> 'a -> list bitU
-let cons_bv b v = b :: bits_of v
+val cons_bv : forall 'a. Bitvector 'a => bool -> 'a -> list bool
+let cons_bv b v = b :: bools_of v
 
-val cast_unit_bv : bitU -> list bitU
+val cast_unit_bv : bool -> list bool
 let cast_unit_bv b = [b]
 
-val bv_of_bit : integer -> bitU -> list bitU
+val bv_of_bit : integer -> bool -> list bool
 let bv_of_bit len b = extz_bits len [b]
 
-let most_significant v = match bits_of v with
+let most_significant v = match bools_of v with
   | b :: _ -> b
-  | _ -> B0 (* Treat empty bitvector as all zeros *)
+  | _ -> false (* Treat empty bitvector as all zeros *)
   end
 
 let get_max_representable_in sign (n : integer) : integer =
@@ -50,11 +50,11 @@ let arith_op_int_bv op sign l r =
   arith_op_bv op sign l' r
 
 let arith_op_bv_bool op sign l r = arith_op_bv_int op sign l (if r then 1 else 0)
-let arith_op_bv_bit op sign l r = Maybe.map (arith_op_bv_bool op sign l) (bool_of_bitU r)
+let arith_op_bv_bit op sign l r = arith_op_bv_bool op sign l r
 
 (* TODO (or just omit and define it per spec if needed)
 val arith_op_overflow_bv : forall 'a. Bitvector 'a =>
-  (integer -> integer -> integer) -> bool -> integer -> 'a -> 'a -> (list bitU * bitU * bitU)
+  (integer -> integer -> integer) -> bool -> integer -> 'a -> 'a -> (list bool * bool * bool)
 let arith_op_overflow_bv op sign size l r =
   let len = length l in
   let act_size = len * size in
@@ -63,15 +63,15 @@ let arith_op_overflow_bv op sign size l r =
        let n = op l_sign r_sign in
        let n_unsign = op l_unsign r_unsign in
        let correct_size = of_int act_size n in
-       let one_more_size_u = bits_of_int (act_size + 1) n_unsign in
+       let one_more_size_u = bools_of_int (act_size + 1) n_unsign in
        let overflow =
          if n <= get_max_representable_in sign len &&
               n >= get_min_representable_in sign len
-         then B0 else B1 in
+         then false else true in
        let c_out = most_significant one_more_size_u in
        (correct_size,overflow,c_out)
     | (_, _, _, _) ->
-       (repeat [BU] act_size, BU, BU)
+       (repeat [false] act_size, false, false)
   end
 
 let add_overflow_bv = arith_op_overflow_bv integerAdd false 1
@@ -82,28 +82,26 @@ let mult_overflow_bv = arith_op_overflow_bv integerMult false 2
 let mults_overflow_bv = arith_op_overflow_bv integerMult true 2
 
 val arith_op_overflow_bv_bit : forall 'a. Bitvector 'a =>
-  (integer -> integer -> integer) -> bool -> integer -> 'a -> bitU -> (list bitU * bitU * bitU)
+  (integer -> integer -> integer) -> bool -> integer -> 'a -> bool -> (list bool * bool * bool)
 let arith_op_overflow_bv_bit op sign size l r_bit =
   let act_size = length l * size in
-  match (int_of_bv sign l, int_of_bv false l, r_bit = BU) with
+  match (int_of_bv sign l, int_of_bv false l, r_bit = false) with
     | (Just l', Just l_u, false) ->
        let (n, nu, changed) = match r_bit with
-         | B1 -> (op l' 1, op l_u 1, true)
-         | B0 -> (l', l_u, false)
-         | BU -> (* unreachable due to check above *)
-            failwith "arith_op_overflow_bv_bit applied to undefined bit"
+         | true -> (op l' 1, op l_u 1, true)
+         | false -> (l', l_u, false)
          end in
        let correct_size = of_int act_size n in
-       let one_larger = bits_of_int (act_size + 1) nu in
+       let one_larger = bools_of_int (act_size + 1) nu in
        let overflow =
          if changed
          then
            if n <= get_max_representable_in sign act_size && n >= get_min_representable_in sign act_size
-           then B0 else B1
-         else B0 in
+           then false else true
+         else false in
        (correct_size, overflow, most_significant one_larger)
     | (_, _, _) ->
-       (repeat [BU] act_size, BU, BU)
+       (repeat [false] act_size, false, false)
   end
 
 let add_overflow_bv_bit = arith_op_overflow_bv_bit integerAdd false 1
@@ -121,16 +119,16 @@ let invert_shift = function
   | RR_rot -> LL_rot
 end
 
-val shift_op_bv : forall 'a. Bitvector 'a => shift -> 'a -> integer -> list bitU
+val shift_op_bv : forall 'a. Bitvector 'a => shift -> 'a -> integer -> list bool
 let shift_op_bv op v n =
-  let v = bits_of v in
+  let v = bools_of v in
   if n = 0 then v else
   let (op, n) = if n > 0 then (op, n) else (invert_shift op, ~n) in
   match op with
   | LL_shift ->
-     subrange_list true v n (length v - 1) ++ repeat [B0] n
+     subrange_list true v n (length v - 1) ++ repeat [false] n
   | RR_shift ->
-     repeat [B0] n ++ subrange_list true v 0 (length v - n - 1)
+     repeat [false] n ++ subrange_list true v 0 (length v - n - 1)
   | RR_shift_arith ->
      repeat [most_significant v] n ++ subrange_list true v 0 (length v - n - 1)
   | LL_rot ->
@@ -181,11 +179,11 @@ let mod_mword_int l r = Machine_word.modulo l (wordFromInteger r)
 let quot_mword_int l r = Machine_word.unsignedDivide l (wordFromInteger r)
 let quots_mword_int l r = Machine_word.signedDivide l (wordFromInteger r)
 
-let replicate_bits_bv v count = repeat (bits_of v) count
+let replicate_bits_bv v count = repeat (bools_of v) count
 let duplicate_bit_bv bit len = replicate_bits_bv [bit] len
 
 val eq_bv : forall 'a. Bitvector 'a => 'a -> 'a -> bool
-let eq_bv l r = (bits_of l = bits_of r)
+let eq_bv l r = (bools_of l = bools_of r)
 
 let inline eq_mword l r = (l = r)
 
@@ -203,5 +201,5 @@ let get_slice_int_bv len n lo =
 val set_slice_int_bv : forall 'a. Bitvector 'a => integer -> integer -> integer -> 'a -> integer
 let set_slice_int_bv len n lo v =
   let hi = lo + len - 1 in
-  let bs = bits_of_int (hi + 1) n in
-  maybe_failwith (signed_of_bits (update_subrange_list false bs hi lo (bits_of v)))
+  let bs = bools_of_int (hi + 1) n in
+  signed_of_bools (update_subrange_list false bs hi lo (bools_of v))

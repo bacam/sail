@@ -203,7 +203,7 @@ let choose_convert_default of_rv x descr = Choose descr (fun rv -> return (match
   end))
 
 let choose_bool descr = choose_convert_default bool_of_regval false descr
-let choose_bit descr = bind (choose_bool descr) (fun b -> return (bitU_of_bool b))
+let choose_bit descr = choose_bool descr
 let choose_int descr = choose_convert_default int_of_regval 0 descr
 let choose_real descr = choose_convert_default real_of_regval 0 descr
 let choose_string descr = choose_convert_default string_of_regval "default" descr

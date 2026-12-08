@@ -4,7 +4,7 @@ open import Sail2_instr_kinds
 open import Sail2_values
 
 type register_name = string
-type address = list bitU
+type address = list bool
 
 type monad 'regval 'a 'e =
   | Done of 'a
@@ -12,7 +12,7 @@ type monad 'regval 'a 'e =
      with or without a tag.  The first nat specifies the address, the second
      the number of bytes. *)
   | Read_mem of read_kind * nat * nat * (list memory_byte -> monad 'regval 'a 'e)
-  | Read_memt of read_kind * nat * nat * ((list memory_byte * bitU) -> monad 'regval 'a 'e)
+  | Read_memt of read_kind * nat * nat * ((list memory_byte * bool) -> monad 'regval 'a 'e)
   (* Tell the system a write is imminent, at the given address and with the
      given size. *)
   | Write_ea of write_kind * nat * nat * monad 'regval 'a 'e
@@ -21,7 +21,7 @@ type monad 'regval 'a 'e =
   (* Request to write a memory value of the given size at the given address,
      with or without a tag. *)
   | Write_mem of write_kind * nat * nat * list memory_byte * (bool -> monad 'regval 'a 'e)
-  | Write_memt of write_kind * nat * nat * list memory_byte * bitU * (bool -> monad 'regval 'a 'e)
+  | Write_memt of write_kind * nat * nat * list memory_byte * bool * (bool -> monad 'regval 'a 'e)
   (* Tell the system to dynamically recalculate dependency footprint *)
   | Footprint of monad 'regval 'a 'e
   (* Request a memory barrier *)
@@ -43,9 +43,9 @@ type monad 'regval 'a 'e =
 
 type event 'regval =
   | E_read_mem of read_kind * nat * nat * list memory_byte
-  | E_read_memt of read_kind * nat * nat * (list memory_byte * bitU)
+  | E_read_memt of read_kind * nat * nat * (list memory_byte * bool)
   | E_write_mem of write_kind * nat * nat * list memory_byte * bool
-  | E_write_memt of write_kind * nat * nat * list memory_byte * bitU * bool
+  | E_write_memt of write_kind * nat * nat * list memory_byte * bool * bool
   | E_write_ea of write_kind * nat * nat
   | E_excl_res of bool
   | E_barrier of barrier_kind
@@ -176,8 +176,8 @@ let choose_convert_default of_rv x descr = Choose descr (fun rv -> return (match
 val choose_bool : forall 'rv 'e. Register_Value 'rv => string -> monad 'rv bool 'e
 let choose_bool descr = choose_convert_default bool_of_regval false descr
 
-val choose_bit : forall 'rv 'e. Register_Value 'rv => string -> monad 'rv bitU 'e
-let choose_bit descr = bind (choose_bool descr) (fun b -> return (bitU_of_bool b))
+val choose_bit : forall 'rv 'e. Register_Value 'rv => string -> monad 'rv bool 'e
+let choose_bit descr = bind (choose_bool descr) (fun b -> return b)
 
 val choose_int : forall 'rv 'e. Register_Value 'rv => string -> monad 'rv integer 'e
 let choose_int descr = choose_convert_default int_of_regval 0 descr
@@ -200,21 +200,17 @@ let tailM = function
   | [] -> Fail "tailM"
 end
 
-val read_memt_bytes : forall 'rv 'a 'b 'e. Bitvector 'a, Bitvector 'b => read_kind -> 'a -> integer -> monad 'rv (list memory_byte * bitU) 'e
+val read_memt_bytes : forall 'rv 'a 'b 'e. Bitvector 'a, Bitvector 'b => read_kind -> 'a -> integer -> monad 'rv (list memory_byte * bool) 'e
 let read_memt_bytes rk addr sz =
   bind
     (maybe_fail "nat_of_bv" (nat_of_bv addr))
     (fun addr -> Read_memt rk addr (nat_of_int sz) return)
 
-val read_memt : forall 'rv 'a 'b 'e. Bitvector 'a, Bitvector 'b => read_kind -> 'a -> integer -> monad 'rv ('b * bitU) 'e
+val read_memt : forall 'rv 'a 'b 'e. Bitvector 'a, Bitvector 'b => read_kind -> 'a -> integer -> monad 'rv ('b * bool) 'e
 let read_memt rk addr sz =
   bind
     (read_memt_bytes rk addr sz)
-    (fun (bytes, tag) ->
-       match of_bits (bits_of_mem_bytes bytes) with
-         | Just v -> return (v, tag)
-         | Nothing -> Fail "bits_of_mem_bytes"
-       end)
+    (fun (bytes, tag) -> return (of_bools (bools_of_mem_bytes bytes), tag))
 
 val read_mem_bytes : forall 'rv 'a 'b 'e. Bitvector 'a, Bitvector 'b => read_kind -> 'a -> integer -> monad 'rv (list memory_byte) 'e
 let read_mem_bytes rk addr sz =
@@ -226,11 +222,7 @@ val read_mem : forall 'rv 'a 'b 'e 'addrsize. Bitvector 'a, Bitvector 'b => read
 let read_mem rk _addr_sz addr sz =
   bind
     (read_mem_bytes rk addr sz)
-    (fun bytes ->
-       match of_bits (bits_of_mem_bytes bytes) with
-         | Just v -> return v
-         | Nothing -> Fail "bits_of_mem_bytes"
-       end)
+    (fun bytes -> return (of_bools (bools_of_mem_bytes bytes)))
 
 val excl_result : forall 'rv 'e. unit -> monad 'rv bool 'e
 let excl_result () =
@@ -253,7 +245,7 @@ let write_mem wk _addr_size addr sz v =
   end
 
 val write_memt : forall 'rv 'a 'b 'e. Bitvector 'a, Bitvector 'b =>
-  write_kind -> 'a -> integer -> 'b -> bitU -> monad 'rv bool 'e
+  write_kind -> 'a -> integer -> 'b -> bool -> monad 'rv bool 'e
 let write_memt wk addr sz v tag =
   match (mem_bytes_of_bits v, nat_of_bv addr) with
     | (Just v, Just addr) ->
